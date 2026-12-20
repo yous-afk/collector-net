@@ -47,3 +47,12 @@ jobs:
           git config user.email "net-bot@users.noreply.github.com"
           git add latest
           git diff --cached --quiet || (git commit -m "post pack" && git pull --rebase && git push)
+      - name: Publish one automatic Square image post
+        if: steps.cairo_time.outputs.run == 'true'
+        env:
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+          POST_TEXT_FILE: digest.md
+        run: |
+          node scripts/post-image.mjs \
+            --text "$(cat "$POST_TEXT_FILE")" \
+            --images "latest/image1_chart_poll.png,latest/image2_experiment.png"
