@@ -1,0 +1,36 @@
+name: Digest + post pack (the fisher)
+on:
+  schedule:
+    - cron: "0 7,17 * * *"   # 07:00 and 17:00 UTC = 09:00 and 19:00 Cairo in winter (UTC+2). Runs can start up to ~30 min late.
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: net-data
+  cancel-in-progress: false
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: |
+          pip install matplotlib numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Digest, images, video
+        env:
+          OUT: latest
+        run: |
+          python digest.py
+          python static.py
+          python video.py
+          cp digest.md latest/digest.md
+      - name: Publish to latest/
+        run: |
+          git config user.name "net-bot"
+          git config user.email "net-bot@users.noreply.github.com"
+          git add latest
+          git diff --cached --quiet || (git commit -m "post pack" && git pull --rebase && git push)
