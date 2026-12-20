@@ -1,7 +1,7 @@
 """THE NET: run every 15 min (cron). Stdlib only, public Binance endpoints, no API key, near-zero cost.
 First run backfills ~41 days of hourly + 500 days of daily candles, later runs top up."""
 import sqlite3, json, time, urllib.request, os, sys
-API = "https://api.binance.com"
+API = os.environ.get("BINANCE_API", "https://api.binance.com").rstrip("/")
 SYMS = ["BTCUSDT", "ETHUSDT", "BNBUSDT"]
 DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "net.db")
 def get(path):

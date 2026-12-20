@@ -39,7 +39,7 @@ for k, s in SYMS.items():
     stat("4h flush bounce (hourly)", "After a 2%+ drop over 4 hours, buy, sell 4 hours later", r)
 good = [c for c in cands if c["hit"] >= 55 and c["avg"] > 0]
 if good:
-    best = max(good, key=lambda c: c["hit"] * c["avg"]); best["kind"] = "pattern"
+    best = dict(max(good, key=lambda c: c["hit"] * c["avg"])); best["kind"] = "pattern"
 else:
     d = rows("BTCUSDT", "1d")[-15:-1]; atr = sum((r[2] - r[3]) / r[4] for r in d) / len(d) * 100
     best = dict(kind="risk", sym="BTC", name="Risk-sizing trick", n=len(d), atr=round(atr, 2),
