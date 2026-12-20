@@ -1,7 +1,7 @@
 name: Digest + post pack (the fisher)
 on:
   schedule:
-    - cron: "0 8,18 * * *"   # 08:00 and 18:00 UTC = 10:00 and 20:00 Cairo in winter (UTC+2). Runs can start up to ~30 min late.
+    - cron: "5 * * * *"       # Run hourly; the gate below selects 10:00 and 20:00 Africa/Cairo year-round.
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -16,11 +16,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Check Cairo schedule
+        id: cairo_time
+        run: |
+          hour="$(TZ=Africa/Cairo date +%H)"
+          echo "Cairo local hour: ${hour}"
+          if [ "$hour" = "10" ] || [ "$hour" = "20" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install tools
+        if: steps.cairo_time.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           pip install matplotlib numpy
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Digest, images, video
+        if: steps.cairo_time.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
         env:
           OUT: latest
         run: |
@@ -29,6 +41,7 @@ jobs:
           python video.py
           cp digest.md latest/digest.md
       - name: Publish to latest/
+        if: steps.cairo_time.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           git config user.name "net-bot"
           git config user.email "net-bot@users.noreply.github.com"
