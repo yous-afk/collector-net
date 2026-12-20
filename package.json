@@ -1,0 +1,6 @@
+{
+  "name": "binance-square-collector-net",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}
