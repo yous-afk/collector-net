@@ -1,0 +1,29 @@
+name: One-time Binance Square post test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Publish confirmed test post
+        env:
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+          POST_TITLE: "Collector-net live test"
+          POST_TEXT: |
+            Collector-net live API test — Dec 20, 11:16 UTC.
+
+            BTC $46,422.07 | 24h -1.61% | 7d -2.5% | 14d -2.1%
+            ETH $1,547.50 | 24h -1.31% | 7d +5.3% | 14d +7.2%
+            BNB $451.00 | 24h -0.99% | 7d +0.4% | 14d +0.2%
+
+            This is a technical posting test, not financial advice.
+        run: node scripts/post-text.mjs --title "$POST_TITLE" --text "$POST_TEXT"
