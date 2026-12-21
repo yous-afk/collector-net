@@ -10,6 +10,16 @@ const CONFIG_FILE = path.join(os.homedir(), ".config", "binance-square", "openap
 
 const CONTENT_TYPE_MAP = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", avi: "video/x-msvideo", webm: "video/webm" };
 
+export class SquareApiError extends Error {
+  constructor(message, { ambiguous = false, status = null, code = null } = {}) {
+    super(message);
+    this.name = "SquareApiError";
+    this.ambiguous = ambiguous;
+    this.status = status;
+    this.code = code;
+  }
+}
+
 export function getContentType(filePath) { return CONTENT_TYPE_MAP[path.extname(filePath).slice(1).toLowerCase()] || "application/octet-stream"; }
 export function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 export function resolveApiKey(args = []) {
@@ -22,18 +32,49 @@ export function resolveApiKey(args = []) {
   }
   throw new Error(`Missing Square OpenAPI key. Set BINANCE_SQUARE_OPENAPI_KEY.`);
 }
-export async function api(endpoint, apiKey, body, baseUrl = BASE_URL_V2) {
-  const res = await fetch(`${baseUrl}${endpoint}`, { method: "POST", headers: { "X-Square-OpenAPI-Key": apiKey, "Content-Type": "application/json", clienttype: "binanceSkill" }, body: JSON.stringify(body) });
-  const raw = await res.text();
-  if (endpoint === "/content/add" && res.status === 504) return { id: null, shareLink: null, publishStatus: "success_without_post_id" };
-  let json;
-  try { json = JSON.parse(raw); } catch { throw new Error(`API returned non-JSON response: ${res.status} ${res.statusText}`); }
-  if (json.code !== "000000") throw new Error(`API error [${json.code}]: ${json.message}`);
-  return json.data;
+
+function ambiguousStatus(status) {
+  return status === 408 || status === 425 || status === 429 || status >= 500;
 }
+
+export async function api(endpoint, apiKey, body, baseUrl = BASE_URL_V2) {
+  const publishing = endpoint === "/content/add";
+  let res;
+  let raw;
+  try {
+    res = await fetch(`${baseUrl}${endpoint}`, { method: "POST", headers: { "X-Square-OpenAPI-Key": apiKey, "Content-Type": "application/json", clienttype: "binanceSkill" }, body: JSON.stringify(body) });
+    raw = await res.text();
+  } catch (err) {
+    if (publishing) throw new SquareApiError(`AMBIGUOUS_PUBLISH: network error; check Square before any retry: ${err.message}`, { ambiguous: true });
+    throw err;
+  }
+
+  // A timeout/5xx can happen after Binance accepted the request. Never turn it
+  // into success and never automatically retry it.
+  if (publishing && ambiguousStatus(res.status)) {
+    throw new SquareApiError(`AMBIGUOUS_PUBLISH: HTTP ${res.status}; check Square before any retry`, { ambiguous: true, status: res.status });
+  }
+
+  let json;
+  try { json = JSON.parse(raw); } catch {
+    if (publishing) throw new SquareApiError(`AMBIGUOUS_PUBLISH: non-JSON HTTP ${res.status} response; check Square before any retry`, { ambiguous: true, status: res.status });
+    throw new SquareApiError(`API returned non-JSON response: ${res.status} ${res.statusText}`, { status: res.status });
+  }
+  if (!res.ok || json.code !== "000000") {
+    const ambiguous = publishing && ambiguousStatus(res.status);
+    throw new SquareApiError(`${ambiguous ? "AMBIGUOUS_PUBLISH: " : ""}API error [${json.code ?? "unknown"}]: ${json.message ?? res.statusText}`, { ambiguous, status: res.status, code: json.code });
+  }
+
+  const data = json.data;
+  if (publishing && !data?.id) {
+    throw new SquareApiError("AMBIGUOUS_PUBLISH: API returned no post ID; check Square before any retry", { ambiguous: true, status: res.status });
+  }
+  return data;
+}
+
 export async function uploadToS3(presignedUrl, filePath, contentType) {
   const res = await fetch(presignedUrl, { method: "PUT", headers: { "Content-Type": contentType }, body: fs.readFileSync(filePath) });
-  if (!res.ok) throw new Error(`S3 upload failed: ${res.status} ${res.statusText}`);
+  if (!res.ok) throw new SquareApiError(`S3 upload failed: ${res.status} ${res.statusText}`, { status: res.status });
 }
 export async function pollImageStatus(apiKey, fileTicket) {
   for (let i = 0; i < MAX_POLL_RETRIES; i++) {
@@ -51,8 +92,11 @@ export async function uploadImage(apiKey, imgPath) {
   const status = await pollImageStatus(apiKey, fileTicket);
   return status.imageUrl;
 }
-export async function publish(apiKey, body) { return api("/content/add", apiKey, body, BASE_URL_V1); }
-export function printPublishSuccess(result) { console.log("\nSuccess!\nID: " + (result.id ?? "unavailable") + "\nLink: " + (result.shareLink ?? "unavailable")); }
+export function publish(apiKey, body) { return api("/content/add", apiKey, body, BASE_URL_V1); }
+export function printPublishSuccess(result) {
+  if (!result?.id) throw new SquareApiError("AMBIGUOUS_PUBLISH: missing post ID; check Square before any retry", { ambiguous: true });
+  console.log("\nSuccess!\nID: " + result.id + "\nLink: " + (result.shareLink ?? "unavailable"));
+}
 export function parseArgs(args, required, optional = []) {
   const result = {};
   for (const flag of [...required, ...optional]) { const i = args.indexOf(`--${flag}`); if (i !== -1 && i + 1 < args.length) result[flag] = args[i + 1]; }

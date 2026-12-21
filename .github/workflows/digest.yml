@@ -1,8 +1,27 @@
 name: Digest + post pack (the fisher)
 on:
   schedule:
-    - cron: "0 7,8,17,18 * * *" # Covers Cairo UTC+3 summer and UTC+2 winter; the gate below selects 10:00 and 20:00 local time.
-  workflow_dispatch: {}
+    # Retry windows: 10:00-13:59 and 20:00-23:59 Africa/Cairo.
+    # These times avoid the hourly collector at minute 7. The gate handles DST.
+    - cron: "17,47 7-11,17-21 * * *"
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "auto uses the current Cairo slot; explicit slots are for no-publish verification"
+        type: choice
+        options:
+          - auto
+          - morning
+          - evening
+        default: auto
+      verify_square:
+        description: "Build and validate the Square key/files with dry-run; never claims or publishes"
+        type: boolean
+        default: false
+      publish:
+        description: "Request one Square post; also requires SQUARE_AUTOPUBLISH=true and the current slot"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -11,48 +30,185 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
+    env:
+      TZ: Africa/Cairo
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Check Cairo schedule
-        id: cairo_time
-        run: |
-          hour="$(TZ=Africa/Cairo date +%H)"
-          echo "Cairo local hour: ${hour}"
-          if [ "$hour" = "10" ] || [ "$hour" = "20" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Pick Cairo slot and check durable claim
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          REQUESTED_SLOT: ${{ inputs.slot }}
+          WANT_PUBLISH: ${{ inputs.publish }}
+          WANT_PREFLIGHT: ${{ inputs.verify_square }}
+          AUTOPUBLISH: ${{ vars.SQUARE_AUTOPUBLISH }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GATE_FILE: ${{ runner.temp }}/gate.json
+        run: python scripts/workflow_gate.py
+
       - name: Install tools
-        if: steps.cairo_time.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+        if: steps.gate.outputs.build == 'true'
         run: |
           pip install matplotlib numpy
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Digest, images, video
-        if: steps.cairo_time.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+
+      - name: Fresh data, digest, post text, images and video
+        id: build
+        if: steps.gate.outputs.build == 'true'
         env:
           OUT: latest
+          BINANCE_API: https://data-api.binance.vision
+          POST_SLOT: ${{ steps.gate.outputs.slot }}
+          GATE_FILE: ${{ runner.temp }}/gate.json
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SOURCE_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
+          python collector.py
           python digest.py
+          python post.py
           python static.py
-          python video.py
-          cp digest.md latest/digest.md
-      - name: Publish to latest/
-        if: steps.cairo_time.outputs.run == 'true' || github.event_name == 'workflow_dispatch'
+          rm -f latest/video.mp4
+          video_status=success
+          if ! python video.py; then video_status=failed; fi
+          cp digest.md post.md latest/
+          VIDEO_STATUS="$video_status" OUT_DIR=latest python scripts/workflow_record.py manifest
+          git checkout -- net.db
+          echo "video_status=$video_status" >> "$GITHUB_OUTPUT"
+
+      - name: Save post pack
+        id: save
+        if: steps.gate.outputs.build == 'true'
         run: |
+          set -euo pipefail
           git config user.name "net-bot"
           git config user.email "net-bot@users.noreply.github.com"
           git add latest
-          git diff --cached --quiet || (git commit -m "post pack" && git pull --rebase && git push)
-      - name: Publish one automatic Square image post
-        if: steps.cairo_time.outputs.run == 'true'
+          if ! git diff --cached --quiet; then
+            git commit -m "post pack ${GITHUB_RUN_ID}"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Preflight Square key and local files without API requests
+        id: preflight
+        if: steps.gate.outputs.preflight == 'true'
         env:
           BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
-          POST_TEXT_FILE: digest.md
         run: |
           node scripts/post-image.mjs \
-            --text "$(cat "$POST_TEXT_FILE")" \
+            --dry-run \
+            --text "$(cat post.md)" \
             --images "latest/image1_chart_poll.png,latest/image2_experiment.png"
+
+      - name: Claim the Cairo date and slot before publishing
+        id: claim
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          CLAIM_FILE: ${{ steps.gate.outputs.claim }}
+          CAIRO_DATE: ${{ steps.gate.outputs.cairo_date }}
+          SLOT: ${{ steps.gate.outputs.slot }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -eEuo pipefail
+          git config user.name "net-bot"
+          git config user.email "net-bot@users.noreply.github.com"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          if [ -f "$CLAIM_FILE" ]; then
+            echo "acquired=false" >> "$GITHUB_OUTPUT"
+            echo "Existing claim found after rebase; publishing skipped."
+            exit 0
+          fi
+          python scripts/workflow_record.py claim
+          cleanup_failed_claim() {
+            rm -f -- "$CLAIM_FILE"
+            echo "acquired=false" >> "$GITHUB_OUTPUT"
+          }
+          trap cleanup_failed_claim ERR
+          git add "$CLAIM_FILE"
+          git commit -m "claim $CLAIM_FILE"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          trap - ERR
+          echo "acquired=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish one Square image post
+        id: publish
+        if: steps.gate.outputs.publish == 'true' && steps.claim.outputs.acquired == 'true'
+        env:
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+          RESULT_FILE: ${{ runner.temp }}/square-result.json
+        run: |
+          node scripts/post-image.mjs \
+            --text "$(cat post.md)" \
+            --images "latest/image1_chart_poll.png,latest/image2_experiment.png"
+
+      - name: Record the publish result in the claimed slot
+        id: record
+        if: always() && steps.claim.outputs.acquired == 'true'
+        env:
+          CLAIM_FILE: ${{ steps.gate.outputs.claim }}
+          RESULT_FILE: ${{ runner.temp }}/square-result.json
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          python scripts/workflow_record.py record
+          git config user.name "net-bot"
+          git config user.email "net-bot@users.noreply.github.com"
+          git add "$CLAIM_FILE"
+          git commit -m "result $CLAIM_FILE"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Report machine-readable automation result
+        id: report
+        if: always()
+        env:
+          GATE_FILE: ${{ runner.temp }}/gate.json
+          CLAIM_FILE: ${{ steps.gate.outputs.claim }}
+          OUTPUT_FILE: ${{ runner.temp }}/automation-result.json
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          SAVE_OUTCOME: ${{ steps.save.outcome }}
+          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
+          CLAIM_OUTCOME: ${{ steps.claim.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          RECORD_OUTCOME: ${{ steps.record.outcome }}
+        run: python scripts/workflow_record.py report
+
+      - name: Upload verification result
+        if: always() && (steps.gate.outputs.build == 'true' || steps.gate.outputs.has_claim == 'true' || steps.claim.outputs.acquired == 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ github.run_id }}-${{ steps.gate.outputs.slot }}
+          path: |
+            ${{ runner.temp }}/gate.json
+            ${{ runner.temp }}/automation-result.json
+            ${{ runner.temp }}/square-result.json
+            ${{ steps.gate.outputs.claim }}
+            latest/run-manifest.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload generated post pack
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: post-pack-${{ github.run_id }}-${{ steps.gate.outputs.slot }}
+          path: latest/
+          if-no-files-found: warn
+          retention-days: 30

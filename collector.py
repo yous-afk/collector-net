@@ -11,6 +11,7 @@ db = sqlite3.connect(DB)
 db.executescript("""create table if not exists ticks(ts integer,sym text,price real,chg24 real,high24 real,low24 real,qvol real);
 create table if not exists klines(sym text,iv text,t integer,o real,h real,l real,c real,v real,primary key(sym,iv,t));""")
 first = db.execute("select count(*) from klines").fetchone()[0] == 0
+failures = []
 for s in SYMS:
     try:
         t = get(f"/api/v3/ticker/24hr?symbol={s}&type=MINI")
@@ -22,4 +23,8 @@ for s in SYMS:
                 db.execute("insert or replace into klines values(?,?,?,?,?,?,?,?)", (s, iv, k[0], *map(float, k[1:6])))
         db.commit()
     except Exception as e:
+        failures.append(f"{s}: {e}")
         print(s, "error:", e, file=sys.stderr)
+
+if failures:
+    raise SystemExit("Collection failed; no post pack will be built:\n" + "\n".join(failures))

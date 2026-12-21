@@ -12,14 +12,16 @@ for ax in (a,b):
     ax.set_facecolor(BG); [s.set_visible(False) for s in ax.spines.values()]; ax.tick_params(colors=MUT,labelsize=11); ax.grid(axis="y",color="#2B3139",lw=1)
 lo,hi=min(btc)*.965,max(btc)*1.05
 a.plot(x,btc,color=GOLD,lw=4,marker="o",ms=6); a.fill_between(x,btc,lo,color=GOLD,alpha=.10)
-for lvl,lab,c in [(LV["BTC"]["res"],"Resistance",RED),(LV["BTC"]["sup2"],"Support",MUT)]:
-    a.axhline(lvl,color=c,ls="--",lw=1.5,alpha=.8); a.text(.1,lvl+(hi-lo)*.012,f"{lab} {fmt(lvl)}",color=c,fontsize=12)
+for lvl,lab,c,dy in [(LV["BTC"]["res"],"Resistance",RED,.020),(LV["BTC"]["sup2"],"Support",MUT,-.035)]:
+    a.axhline(lvl,color=c,ls="--",lw=1.5,alpha=.8)
+    a.text(len(x)-1,lvl+(hi-lo)*dy,f"{lab} {fmt(lvl)}",color=c,fontsize=12,ha="right",zorder=5,
+           bbox=dict(facecolor=BG,edgecolor="none",pad=1.5,alpha=.88))
 a.text(len(x)-1,hi-(hi-lo)*.09,fmt(btc[-1]),color=GOLD,fontsize=22,fontweight="bold",ha="right")
 a.set_ylim(lo,hi); a.set_xlim(-.3,len(x)-.6); a.set_xticks(x[::2]); a.set_xticklabels(days[::2])
 a.yaxis.set_major_formatter(FuncFormatter(lambda v,_:f"${v/1000:.0f}K")); a.set_title("BTC/USDT daily closes",color=TXT,fontsize=14,loc="left")
 for s,c,l in [(rb(btc),GOLD,"BTC"),(rb(eth),BLUE,"ETH"),(rb(bnb),GRN,"BNB")]:
-    b.plot(x,s,color=c,lw=3,label=l); b.text(len(x)-.4,s[-1],f"{s[-1]-100:+.1f}%",color=c,fontsize=12,va="center",fontweight="bold")
-b.axhline(100,color=MUT,ls=":",lw=1); b.set_xlim(-.3,len(x)+1); b.set_xticks(x[::3]); b.set_xticklabels(days[::3])
+    b.plot(x,s,color=c,lw=3,label=l); b.text(len(x)-.4,s[-1],f"{l} {s[-1]-100:+.1f}%",color=c,fontsize=12,va="center",fontweight="bold")
+b.axhline(100,color=MUT,ls=":",lw=1); b.set_xlim(-.3,len(x)+2.2); b.set_xticks(x[::3]); b.set_xticklabels(days[::3])
 b.set_title("14-day performance, rebased to 100",color=TXT,fontsize=13,loc="left")
 fig.text(.09,.935,"Daily Market Pulse",color=TXT,fontsize=34,fontweight="bold"); fig.text(.09,.905,f"{STAMP} | data: Binance",color=MUT,fontsize=15)
 p.add_patch(FancyBboxPatch((40,20),1000,270,boxstyle="round,pad=0,rounding_size=24",fc="#181A20",ec=GOLD,lw=2.5))
