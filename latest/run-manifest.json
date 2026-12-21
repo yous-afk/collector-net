@@ -1,0 +1,37 @@
+{
+  "autopublish": false,
+  "cairo_date": "2026-12-21",
+  "created_at": "2026-12-21T11:49:27.841953+02:00",
+  "data_ticks_cairo": {
+    "BNBUSDT": "2026-12-21T11:49:07+02:00",
+    "BTCUSDT": "2026-12-21T11:49:03+02:00",
+    "ETHUSDT": "2026-12-21T11:49:05+02:00"
+  },
+  "event": "workflow_dispatch",
+  "files": {
+    "latest/image1_chart_poll.png": {
+      "bytes": 140038,
+      "sha256": "b12bf98ef061dd0ffc836b03e27e71ec1d6e6f899efab072735858863f2fcad2"
+    },
+    "latest/image2_experiment.png": {
+      "bytes": 84096,
+      "sha256": "8b4fb2201adab901831fdac408c115c8764ab60d33423c1d9797d7cdd6610516"
+    },
+    "latest/video.mp4": {
+      "bytes": 445791,
+      "sha256": "28af71b409a1888346e0139cf00c036bb71022463dd35a57d9e79349d4431a06"
+    },
+    "post.md": {
+      "bytes": 532,
+      "sha256": "fe9ce470cfaa96026b081d9928a986e3c5cf58bb1514bd24583aec58056b21d7"
+    }
+  },
+  "fresh_data_within_30_minutes": true,
+  "publish_requested": false,
+  "run_id": "50773612161",
+  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/50773612161",
+  "slot": "morning",
+  "source_sha": "892ffa326e60644b055e188aa2d421a4089b98fc",
+  "status": "pack_built",
+  "video_status": "success"
+}
