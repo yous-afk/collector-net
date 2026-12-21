@@ -1,37 +1,37 @@
 {
   "autopublish": true,
   "cairo_date": "2026-12-21",
-  "created_at": "2026-12-21T11:52:29.418885+02:00",
+  "created_at": "2026-12-21T21:50:40.771471+02:00",
   "data_ticks_cairo": {
-    "BNBUSDT": "2026-12-21T11:52:09+02:00",
-    "BTCUSDT": "2026-12-21T11:52:06+02:00",
-    "ETHUSDT": "2026-12-21T11:52:08+02:00"
+    "BNBUSDT": "2026-12-21T21:50:24+02:00",
+    "BTCUSDT": "2026-12-21T21:50:20+02:00",
+    "ETHUSDT": "2026-12-21T21:50:22+02:00"
   },
-  "event": "workflow_dispatch",
+  "event": "schedule",
   "files": {
     "latest/image1_chart_poll.png": {
-      "bytes": 139366,
-      "sha256": "8f1b8aa6183afbddb1971e31ca40b74161b158e9edc8e64c278df24d6050a3d9"
+      "bytes": 139603,
+      "sha256": "9089ed6621cc086b95bb480d69d6e1ad9f12dede49ff49a41840bee5534cf644"
     },
     "latest/image2_experiment.png": {
-      "bytes": 83796,
-      "sha256": "372aa66f06a8dd9113f8a60a55782e6eb67730d9e1bb113ca78eea225bc7bb93"
+      "bytes": 84160,
+      "sha256": "c65972b044a82227523dc97330612194ebde6d4c237334abe5403c1f64c87f46"
     },
     "latest/video.mp4": {
-      "bytes": 448874,
-      "sha256": "84cf6da11217fdc8e38f18b2d1d054dcee5ae3bea878f9c9be963983ee120c6b"
+      "bytes": 441313,
+      "sha256": "a43cc961d93fcf0e4a59532d65bf262ec6f46a59b489cc6e5bfe739365dfd328"
     },
     "post.md": {
-      "bytes": 532,
-      "sha256": "c43875321377c1d15a9ba503e7aa85cfd131ec88909ed9d8cecee3f551fe74db"
+      "bytes": 525,
+      "sha256": "5c21da8c2f868691da6d26f12905c9dc2b9b264a440139d861843923192f35f8"
     }
   },
   "fresh_data_within_30_minutes": true,
   "publish_requested": true,
-  "run_id": "50774118224",
-  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/50774118224",
-  "slot": "morning",
-  "source_sha": "a19ed9a4cbd57948e6ac1ac2de5b63f1400c36dc",
+  "run_id": "50884659940",
+  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/50884659940",
+  "slot": "evening",
+  "source_sha": "14e31be57023d092c7ca0de02267fce2d8b3861e",
   "status": "pack_built",
   "video_status": "success"
 }
