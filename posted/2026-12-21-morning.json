@@ -2,10 +2,12 @@
   "cairo_date": "2026-12-21",
   "claimed_at": "2026-12-21T11:52:31.505053+02:00",
   "error": null,
-  "post_id": null,
+  "post_id": 401225981016945,
+  "recorded_at": "2026-12-21T11:52:41.953442+02:00",
+  "result_run_id": "50774118224",
   "run_id": "50774118224",
   "run_url": "https://github.com/yous-afk/collector-net/actions/runs/50774118224",
-  "share_link": null,
+  "share_link": "https://app.binance.com/uni-qr/cpos/401225981016945?r=T0WV0VHU&l=en",
   "slot": "morning",
-  "status": "claimed"
+  "status": "posted"
 }
