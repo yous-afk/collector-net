@@ -1,0 +1,100 @@
+name: Digest + post pack (the fisher)
+on:
+  schedule:
+    # Several tries per slot, because GitHub can delay or drop runs. The claim file stops double posts.
+    - cron: "7,37 7-11,17-21 * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also post to Square (only inside a slot not yet posted)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: net-data
+  cancel-in-progress: false
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Africa/Cairo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Pick slot
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+          WANT: ${{ inputs.publish }}
+        run: |
+          hour="$(date +%-H)"
+          slot=""
+          if [ "$hour" -ge 10 ] && [ "$hour" -le 13 ]; then slot=morning; fi
+          if [ "$hour" -ge 20 ]; then slot=evening; fi
+          claim="posted/$(date +%F)-${slot}.txt"
+          build=false; publish=false
+          if [ -n "$slot" ] && [ ! -f "$claim" ]; then
+            if [ "$EVENT" = "schedule" ] || [ "$WANT" = "true" ]; then build=true; publish=true; fi
+          fi
+          if [ "$EVENT" = "workflow_dispatch" ]; then build=true; fi
+          { echo "slot=$slot"; echo "claim=$claim"; echo "build=$build"; echo "publish=$publish"; } >> "$GITHUB_OUTPUT"
+      - name: Install tools
+        if: steps.gate.outputs.build == 'true'
+        run: |
+          pip install matplotlib numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Fresh data, digest, images, video
+        if: steps.gate.outputs.build == 'true'
+        env:
+          OUT: latest
+          BINANCE_API: https://data-api.binance.vision
+          POST_SLOT: ${{ steps.gate.outputs.slot }}
+        run: |
+          python collector.py
+          python digest.py
+          python post.py
+          python static.py
+          python video.py || echo "::warning::video failed (it is not part of the post)"
+          cp digest.md post.md latest/
+          git checkout -- net.db
+      - name: Save post pack
+        if: steps.gate.outputs.build == 'true'
+        run: |
+          git config user.name "net-bot"
+          git config user.email "net-bot@users.noreply.github.com"
+          git add latest
+          git diff --cached --quiet || (git commit -m "post pack" && git pull --rebase && git push)
+      - name: Claim the slot
+        id: claim
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          CLAIM: ${{ steps.gate.outputs.claim }}
+        run: |
+          mkdir -p posted
+          echo "claimed run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > "$CLAIM"
+          git add "$CLAIM"
+          git commit -m "claim $CLAIM"
+          git push
+      - name: Publish one Square image post
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          BINANCE_SQUARE_OPENAPI_KEY: ${{ secrets.BINANCE_SQUARE_OPENAPI_KEY }}
+          RESULT_FILE: ${{ steps.gate.outputs.claim }}
+        run: |
+          node scripts/post-image.mjs \
+            --text "$(cat post.md)" \
+            --images "latest/image1_chart_poll.png,latest/image2_experiment.png"
+      - name: Record result
+        if: always() && steps.claim.outcome == 'success'
+        env:
+          CLAIM: ${{ steps.gate.outputs.claim }}
+        run: |
+          grep -q '^posted ' "$CLAIM" || echo "unconfirmed: check Square and the run log" >> "$CLAIM"
+          git add "$CLAIM"
+          git commit -m "result $CLAIM"
+          git pull --rebase && git push
