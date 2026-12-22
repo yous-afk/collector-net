@@ -1,37 +1,37 @@
 {
   "autopublish": true,
-  "cairo_date": "2026-12-21",
-  "created_at": "2026-12-21T21:50:40.771471+02:00",
+  "cairo_date": "2026-12-22",
+  "created_at": "2026-12-23T00:15:18.160390+02:00",
   "data_ticks_cairo": {
-    "BNBUSDT": "2026-12-21T21:50:24+02:00",
-    "BTCUSDT": "2026-12-21T21:50:20+02:00",
-    "ETHUSDT": "2026-12-21T21:50:22+02:00"
+    "BNBUSDT": "2026-12-23T00:15:00+02:00",
+    "BTCUSDT": "2026-12-23T00:14:56+02:00",
+    "ETHUSDT": "2026-12-23T00:14:58+02:00"
   },
   "event": "schedule",
   "files": {
     "latest/image1_chart_poll.png": {
-      "bytes": 139603,
-      "sha256": "9089ed6621cc086b95bb480d69d6e1ad9f12dede49ff49a41840bee5534cf644"
+      "bytes": 141877,
+      "sha256": "0776cc4ae0666c9027a3ee62cc6df30fee76802d409a8bde01f6a5906f1d360d"
     },
     "latest/image2_experiment.png": {
-      "bytes": 84160,
-      "sha256": "c65972b044a82227523dc97330612194ebde6d4c237334abe5403c1f64c87f46"
+      "bytes": 83405,
+      "sha256": "7ed1391954717193dc2f9d248aece65ecc4e756750bae4f0e407a87297121bbb"
     },
     "latest/video.mp4": {
-      "bytes": 441313,
-      "sha256": "a43cc961d93fcf0e4a59532d65bf262ec6f46a59b489cc6e5bfe739365dfd328"
+      "bytes": 456384,
+      "sha256": "8f5bc761cced0253ba21a157e74ea91a0f5d05c6f802f94f56863495525f4eca"
     },
     "post.md": {
-      "bytes": 525,
-      "sha256": "5c21da8c2f868691da6d26f12905c9dc2b9b264a440139d861843923192f35f8"
+      "bytes": 526,
+      "sha256": "5582d602f4c3f276694bf3dcde5a3f97495a10cb453a1ae9c293521034e26a73"
     }
   },
   "fresh_data_within_30_minutes": true,
   "publish_requested": true,
-  "run_id": "50884659940",
-  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/50884659940",
+  "run_id": "51180359950",
+  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/51180359950",
   "slot": "evening",
-  "source_sha": "14e31be57023d092c7ca0de02267fce2d8b3861e",
+  "source_sha": "4eba8dc22492b14e06856824120db1ddb8dbb1ac",
   "status": "pack_built",
   "video_status": "success"
 }
