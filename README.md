@@ -8,6 +8,10 @@
   `latest/`.
 - Square publishing is **disabled by default**. It requires the Actions variable
   `SQUARE_AUTOPUBLISH=true` and a durable Cairo date/slot claim.
+- The Digest install step uses pinned `imageio-ffmpeg==0.8.2` and passes its bundled encoder
+  through `FFMPEG_BINARY`; no `apt-get` installation is required. A nonzero encoder exit marks
+  the video as failed instead of being reported as successful. Chart bounds include plotted
+  series and support/resistance levels, and the vertical-video outro wraps onto two lines.
 
 The Digest schedule provides retries during these Africa/Cairo windows:
 

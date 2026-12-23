@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt, numpy as np, textwrap
 from matplotlib.ticker import FuncFormatter
 from matplotlib.patches import FancyBboxPatch
 from data import *
+from scripts.chart_utils import padded_price_range
 plt.rcParams["font.family"]="DejaVu Sans"; plt.rcParams["text.parse_math"]=False
 x=np.arange(len(btc)); rb=lambda s:[v/s[0]*100 for v in s]
 # ===== IMAGE 1: chart + poll in one (1080x1350) =====
@@ -10,13 +11,12 @@ fig=plt.figure(figsize=(10.8,13.5),dpi=100); fig.patch.set_facecolor(BG)
 a=fig.add_axes([.09,.50,.86,.33]); b=fig.add_axes([.09,.27,.86,.14]); p=fig.add_axes([0,0,1,.24]); p.axis("off"); p.set_xlim(0,1080); p.set_ylim(0,324)
 for ax in (a,b):
     ax.set_facecolor(BG); [s.set_visible(False) for s in ax.spines.values()]; ax.tick_params(colors=MUT,labelsize=11); ax.grid(axis="y",color="#2B3139",lw=1)
-lo,hi=min(btc)*.965,max(btc)*1.05
+lo,hi=padded_price_range(btc,(LV["BTC"]["res"],LV["BTC"]["sup2"]),padding=.10)
 a.plot(x,btc,color=GOLD,lw=4,marker="o",ms=6); a.fill_between(x,btc,lo,color=GOLD,alpha=.10)
 for lvl,lab,c,dy in [(LV["BTC"]["res"],"Resistance",RED,.020),(LV["BTC"]["sup2"],"Support",MUT,-.035)]:
     a.axhline(lvl,color=c,ls="--",lw=1.5,alpha=.8)
     a.text(len(x)-1,lvl+(hi-lo)*dy,f"{lab} {fmt(lvl)}",color=c,fontsize=12,ha="right",zorder=5,
            bbox=dict(facecolor=BG,edgecolor="none",pad=1.5,alpha=.88))
-a.text(len(x)-1,hi-(hi-lo)*.09,fmt(btc[-1]),color=GOLD,fontsize=22,fontweight="bold",ha="right")
 a.set_ylim(lo,hi); a.set_xlim(-.3,len(x)-.6); a.set_xticks(x[::2]); a.set_xticklabels(days[::2])
 a.yaxis.set_major_formatter(FuncFormatter(lambda v,_:f"${v/1000:.0f}K")); a.set_title("BTC/USDT daily closes",color=TXT,fontsize=14,loc="left")
 for s,c,l in [(rb(btc),GOLD,"BTC"),(rb(eth),BLUE,"ETH"),(rb(bnb),GRN,"BNB")]:

@@ -60,8 +60,10 @@ jobs:
       - name: Install tools
         if: steps.gate.outputs.build == 'true'
         run: |
-          pip install matplotlib numpy
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install matplotlib numpy imageio-ffmpeg==0.8.2
+          binary="$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+          echo "FFMPEG_BINARY=$binary" >> "$GITHUB_ENV"
+          "$binary" -version
 
       - name: Fresh data, digest, post text, images and video
         id: build
