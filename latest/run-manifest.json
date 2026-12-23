@@ -1,37 +1,37 @@
 {
-  "autopublish": true,
-  "cairo_date": "2026-12-22",
-  "created_at": "2026-12-23T00:15:18.160390+02:00",
+  "autopublish": false,
+  "cairo_date": "2026-12-23",
+  "created_at": "2026-12-23T10:48:45.716251+02:00",
   "data_ticks_cairo": {
-    "BNBUSDT": "2026-12-23T00:15:00+02:00",
-    "BTCUSDT": "2026-12-23T00:14:56+02:00",
-    "ETHUSDT": "2026-12-23T00:14:58+02:00"
+    "BNBUSDT": "2026-12-23T10:48:24+02:00",
+    "BTCUSDT": "2026-12-23T10:48:21+02:00",
+    "ETHUSDT": "2026-12-23T10:48:23+02:00"
   },
-  "event": "schedule",
+  "event": "workflow_dispatch",
   "files": {
     "latest/image1_chart_poll.png": {
-      "bytes": 141877,
-      "sha256": "0776cc4ae0666c9027a3ee62cc6df30fee76802d409a8bde01f6a5906f1d360d"
+      "bytes": 145384,
+      "sha256": "bc1246a91d32e07b18948f695224581beba66725e6ff53966b2c230ed0cb0023"
     },
     "latest/image2_experiment.png": {
-      "bytes": 83405,
-      "sha256": "7ed1391954717193dc2f9d248aece65ecc4e756750bae4f0e407a87297121bbb"
+      "bytes": 81899,
+      "sha256": "c5e254dc5dbc8461989bba7b63123e5ae37af0342f11a3b0bf1f55afe2bca45b"
     },
     "latest/video.mp4": {
-      "bytes": 456384,
-      "sha256": "8f5bc761cced0253ba21a157e74ea91a0f5d05c6f802f94f56863495525f4eca"
+      "bytes": 444294,
+      "sha256": "c79e0e6983ac595898166a9086b4fef6fc54598881fcf84232698a64a2555ab9"
     },
     "post.md": {
-      "bytes": 526,
-      "sha256": "5582d602f4c3f276694bf3dcde5a3f97495a10cb453a1ae9c293521034e26a73"
+      "bytes": 533,
+      "sha256": "40cc4cdb9ec3d3be1606d4d1f51f9a090fb33a1bb267d0ada188945da10e6072"
     }
   },
   "fresh_data_within_30_minutes": true,
-  "publish_requested": true,
-  "run_id": "51180359950",
-  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/51180359950",
-  "slot": "evening",
-  "source_sha": "4eba8dc22492b14e06856824120db1ddb8dbb1ac",
+  "publish_requested": false,
+  "run_id": "51286495292",
+  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/51286495292",
+  "slot": "morning",
+  "source_sha": "e06cf7a3dd82adc0a97f596b8a953bfacfd980f7",
   "status": "pack_built",
   "video_status": "success"
 }
