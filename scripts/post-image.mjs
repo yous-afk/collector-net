@@ -5,7 +5,7 @@ import crypto from "crypto";
 import { parseArgs, printPublishSuccess, publish, resolveApiKey, uploadImage } from "./lib.mjs";
 
 const args = process.argv.slice(2);
-if (args.includes("--help")) { console.log('Usage: node post-image.mjs --text "content" --images "a.png,b.png" [--dry-run]\n   or: node post-image.mjs --text "body" --title "title" --cover cover.png\nDry run validates the key and local files but makes no API request.'); process.exit(0); }
+if (args.includes("--help")) { console.log('Usage: node post-image.mjs --text "content" --images "a.png,b.png" [--dry-run]\n   or: node post-image.mjs --text "body" --title "title" --cover cover.png\nDry run checks key presence and local files but makes no API request and does not validate the key with Binance.'); process.exit(0); }
 
 const resultFile = process.env.RESULT_FILE;
 let publishAttempted = false;

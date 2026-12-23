@@ -122,6 +122,32 @@ def command_manifest() -> None:
         raise SystemExit("Manifest refuses to certify stale or missing market data")
 
 
+def manifest_problem(manifest, run_id: str) -> str | None:
+    """Return why a manifest cannot certify this run's fresh post pack."""
+    if not isinstance(manifest, dict):
+        return "Missing or invalid run manifest"
+    if not run_id:
+        return "RUN_ID is required to verify the run manifest"
+    if str(manifest.get("run_id") or "") != run_id:
+        return "Run manifest run_id does not match the current Actions run"
+    if manifest.get("status") != "pack_built":
+        return "Run manifest status is not pack_built"
+    if manifest.get("fresh_data_within_30_minutes") is not True:
+        return "Run manifest does not certify fresh market data"
+    return None
+
+
+def command_verify_manifest() -> None:
+    """Fail closed before saving, claiming, or publishing an uncertified pack."""
+    path = Path(os.environ.get("MANIFEST_FILE", "latest/run-manifest.json"))
+    manifest = read_json(path, None)
+    run_id = str(os.environ.get("RUN_ID", "") or "")
+    problem = manifest_problem(manifest, run_id)
+    if problem:
+        raise SystemExit(f"{problem}: {path}")
+    print(json.dumps({"status": "manifest_verified", "run_id": run_id, "manifest": str(path)}))
+
+
 def command_record() -> None:
     claim_file = Path(os.environ["CLAIM_FILE"])
     claim = read_json(claim_file)
@@ -168,8 +194,13 @@ def command_report() -> None:
     gate = read_json(gate_file, {}) if gate_file else {}
     claim_file = Path(os.environ.get("CLAIM_FILE") or gate.get("claim", ""))
     claim = read_json(claim_file, None) if str(claim_file) not in {"", "."} else None
-    manifest = read_json(Path("latest") / "run-manifest.json", None)
+    manifest_path = Path(os.environ.get("MANIFEST_FILE", "latest/run-manifest.json"))
+    try:
+        manifest = read_json(manifest_path, None)
+    except (OSError, json.JSONDecodeError):
+        manifest = None
 
+    current_run_id = str(os.environ.get("RUN_ID", "") or "")
     outcome_names = {
         "build": "BUILD_OUTCOME",
         "save_pack": "SAVE_OUTCOME",
@@ -188,14 +219,42 @@ def command_report() -> None:
         and gate.get("publish") is False
     )
 
+    manifest_error = None
+    if gate.get("build") is True:
+        manifest_error = manifest_problem(manifest, current_run_id)
+        if manifest_error:
+            failed_steps.append("manifest")
+    manifest_matches_run = bool(
+        manifest
+        and current_run_id
+        and str(manifest.get("run_id") or "") == current_run_id
+    )
+    current_claim = bool(
+        claim
+        and not manual_build_only
+        and current_run_id
+        and str(claim.get("run_id") or "") == current_run_id
+    )
+
     post_id = None
     share_link = None
     error = None
     claim_run_id = None
     claim_run_url = None
     manual_required = False
+    existing_claim = None
+    if claim and not current_claim:
+        existing_claim = {
+            "status": claim.get("status"),
+            "post_id": claim.get("post_id"),
+            "share_link": claim.get("share_link"),
+            "run_id": claim.get("run_id"),
+            "run_url": claim.get("run_url"),
+            "result_run_id": claim.get("result_run_id"),
+            "error": claim.get("error"),
+        }
 
-    if claim and not manual_build_only:
+    if current_claim:
         claim_run_id = claim.get("run_id")
         claim_run_url = claim.get("run_url")
         post_id = claim.get("post_id")
@@ -213,29 +272,38 @@ def command_report() -> None:
         elif status not in {"failed", "failed_before_publish", "unconfirmed"}:
             status = "unconfirmed"
         manual_required = status != "posted"
+    elif claim:
+        # An older claim describes the slot, not this run's publishing result.
+        status = gate.get("status", "already_claimed")
+        existing_status = claim.get("status", "unconfirmed")
+        if manual_build_only:
+            if outcomes.get("build") == "success" and not failed_steps:
+                status = "pack_built"
+        elif gate.get("has_claim") or gate.get("publish") or status in {"ready", "manual_build"}:
+            status = "already_claimed"
+        if existing_status != "posted":
+            error = claim.get("error") or "The existing claim is not posted; manual reconciliation is required."
+        manual_required = existing_status != "posted"
     else:
         status = gate.get("status", "workflow_error")
         if manual_build_only and outcomes.get("build") == "success" and not failed_steps:
             status = "pack_built"
-        if failed_steps:
-            status = "workflow_failed"
-            error = "Failed or cancelled steps: " + ", ".join(failed_steps)
-        manual_required = bool(failed_steps)
+        if gate.get("has_claim"):
+            status = "unconfirmed"
+            error = "The gate found a claim, but the report could not read it; manual reconciliation is required."
+            manual_required = True
 
-    existing_claim = None
-    if claim and manual_build_only:
-        existing_claim = {
-            "status": claim.get("status"),
-            "post_id": claim.get("post_id"),
-            "share_link": claim.get("share_link"),
-            "run_id": claim.get("run_id"),
-            "run_url": claim.get("run_url"),
-        }
+    if failed_steps:
+        if not current_claim:
+            status = "workflow_failed"
+        step_error = "Failed or cancelled steps: " + ", ".join(failed_steps)
+        error = "; ".join(str(value) for value in (error, step_error) if value)
+        manual_required = True
 
     report = {
         "status": status,
         "gate_status": gate.get("status"),
-        "run_id": os.environ.get("RUN_ID", ""),
+        "run_id": current_run_id,
         "run_url": os.environ.get("RUN_URL", ""),
         "claim_run_id": claim_run_id,
         "claim_run_url": claim_run_url,
@@ -245,9 +313,13 @@ def command_report() -> None:
         "post_id": post_id,
         "share_link": share_link,
         "error": error,
-        "existing_claim_during_manual_build": existing_claim,
-        "pack_video_status": (manifest or {}).get("video_status"),
-        "pack_fresh_data": (manifest or {}).get("fresh_data_within_30_minutes"),
+        "existing_claim": existing_claim,
+        "existing_claim_during_manual_build": existing_claim if manual_build_only else None,
+        "manifest_valid": (manifest_error is None) if gate.get("build") is True else None,
+        "manifest_error": manifest_error,
+        "manifest_run_id": (manifest or {}).get("run_id"),
+        "pack_video_status": (manifest or {}).get("video_status") if manifest_matches_run else None,
+        "pack_fresh_data": (manifest or {}).get("fresh_data_within_30_minutes") if manifest_matches_run else None,
         "build_requested": gate.get("build", False),
         "preflight_requested": gate.get("preflight", False),
         "publish_requested": gate.get("publish", False),
@@ -256,21 +328,25 @@ def command_report() -> None:
         "failed_steps": failed_steps,
         "manual_reconciliation_required": manual_required,
         "external_automatic_retry_allowed": False,
-        "native_schedule_retry_allowed": not bool(claim),
+        "native_schedule_retry_allowed": not bool(claim) and not gate.get("has_claim", False),
         "reported_at": now_iso(),
     }
     output_file = os.environ.get("OUTPUT_FILE")
     if output_file:
         write_json(output_file, report)
     print("AUTOMATION_RESULT=" + json.dumps(report, separators=(",", ":")))
+    if manifest_error:
+        raise SystemExit(f"Report rejected run manifest: {manifest_error}")
 
 
 def main() -> None:
-    if len(sys.argv) != 2 or sys.argv[1] not in {"claim", "manifest", "record", "report"}:
-        raise SystemExit("Usage: workflow_record.py {claim|manifest|record|report}")
+    commands = {"claim", "manifest", "verify-manifest", "record", "report"}
+    if len(sys.argv) != 2 or sys.argv[1] not in commands:
+        raise SystemExit("Usage: workflow_record.py {claim|manifest|verify-manifest|record|report}")
     {
         "claim": command_claim,
         "manifest": command_manifest,
+        "verify-manifest": command_verify_manifest,
         "record": command_record,
         "report": command_report,
     }[sys.argv[1]]()

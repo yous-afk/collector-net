@@ -15,7 +15,7 @@ on:
           - evening
         default: auto
       verify_square:
-        description: "Build and validate the Square key/files with dry-run; never claims or publishes"
+        description: "Check key presence and local files with dry-run; no API request, claim, or publish"
         type: boolean
         default: false
       publish:
@@ -85,6 +85,7 @@ jobs:
           if ! python video.py; then video_status=failed; fi
           cp digest.md post.md latest/
           VIDEO_STATUS="$video_status" OUT_DIR=latest python scripts/workflow_record.py manifest
+          python scripts/workflow_record.py verify-manifest
           git checkout -- net.db
           echo "video_status=$video_status" >> "$GITHUB_OUTPUT"
 
@@ -102,7 +103,7 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
-      - name: Preflight Square key and local files without API requests
+      - name: Check Square key presence and local files without API requests
         id: preflight
         if: steps.gate.outputs.preflight == 'true'
         env:
@@ -179,6 +180,7 @@ jobs:
         env:
           GATE_FILE: ${{ runner.temp }}/gate.json
           CLAIM_FILE: ${{ steps.gate.outputs.claim }}
+          MANIFEST_FILE: latest/run-manifest.json
           OUTPUT_FILE: ${{ runner.temp }}/automation-result.json
           RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

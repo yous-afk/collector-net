@@ -83,7 +83,7 @@ test("definitive HTTP 400 is not labeled ambiguous", async (t) => {
   );
 });
 
-test("image dry-run validates locally and makes zero fetch calls", () => {
+test("image dry-run checks key presence and files locally with zero fetch calls", () => {
   const { run, result } = runScript("success", ["--dry-run"]);
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /"api_request_made": false/);

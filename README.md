@@ -18,6 +18,11 @@ A post can therefore occur at any attempted run inside the selected window, not 
 exactly at 10:00 or 20:00. The gate uses `Africa/Cairo`, so the UTC schedule covers both
 Egyptian UTC+2 and UTC+3 periods. Runs delayed until outside a window are skipped.
 
+GitHub's cron delivery is **best-effort**, not a guarantee: delayed or dropped deliveries can
+miss an entire window. Inspect both Actions runs and `posted/` claims. Manual catch-up is limited
+to the current, unclaimed Cairo window (`slot=auto`, `publish=true`); do not backdate a slot,
+delete a claim, or run a second scheduler alongside the native cron.
+
 ## GitHub configuration
 
 1. Store the Square key as the Actions secret `BINANCE_SQUARE_OPENAPI_KEY`.
@@ -44,8 +49,10 @@ Review `automation-result.json` and `latest/run-manifest.json`. A successful ver
 - `pack_fresh_data=true`
 - `pack_video_status=success`
 
-The Square preflight uses `--dry-run`: it validates the key and local files but makes **no API
-request**. Verification must not create a file under `posted/` other than `README.md`.
+The Square preflight uses `--dry-run`: it checks that a key is configured and validates local
+files, but makes **no API request** and does **not** validate the key with Binance. A successful
+dry run therefore does not prove that the key is accepted. Verification must not create a file
+under `posted/` other than `README.md`.
 Inspect the generated text and media before enabling publishing. A video failure is recorded
 in the manifest and does not block an image post; require `video_status=success` during your
 initial verification if the video is required.
@@ -86,6 +93,13 @@ the workflow records the result in the same file and uploads a verification arti
 - `failed` / `failed_before_publish`: the recorded publish attempt failed.
 - `unconfirmed`: the slot was claimed but no confirmed post ID was recorded.
 - `workflow_failed`: one or more Actions steps failed; inspect `failed_steps` and the run.
+
+Before saving, claiming, or publishing, `verify-manifest` requires a manifest whose `run_id`
+matches the exact Actions run, whose status is `pack_built`, and whose fresh-data flag is true.
+The report repeats that check and fails closed on missing, stale, or wrong-run evidence. Claim
+results are attributed to the current run only when `claim.run_id == RUN_ID`; older claims are
+reported separately as `existing_claim`. A failed result-recording step requires manual
+reconciliation even when Square returned a post ID.
 
 **Do not treat a green Actions conclusion alone as proof of a Square post.** Require
 `status=posted` and a nonempty `post_id`, and match the exact run ID/artifact.
