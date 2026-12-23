@@ -11,6 +11,9 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    # Bound time in the queue shared with Digest so a stuck collector cannot
+    # prevent morning/evening retries for the runner's default six hours.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

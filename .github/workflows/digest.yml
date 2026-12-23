@@ -1,9 +1,13 @@
 name: Digest + post pack (the fisher)
 on:
   schedule:
-    # Retry windows: 10:00-13:59 and 20:00-23:59 Africa/Cairo.
-    # These times avoid the hourly collector at minute 7. The gate handles DST.
-    - cron: "17,47 7-11,17-21 * * *"
+    # Five-minute retries in Cairo local time, including daylight-saving changes.
+    # Offset minutes avoid the top of the hour and the hourly collector at minute 7.
+    # The gate still rejects outside-slot and already-claimed attempts.
+    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 10-13 * * *"
+      timezone: "Africa/Cairo"
+    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 20-23 * * *"
+      timezone: "Africa/Cairo"
   workflow_dispatch:
     inputs:
       slot:
@@ -30,6 +34,8 @@ concurrency:
 jobs:
   digest:
     runs-on: ubuntu-latest
+    # Do not let a stuck run block the shared net-data queue for hours.
+    timeout-minutes: 20
     env:
       TZ: Africa/Cairo
     steps:
@@ -40,10 +46,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
       - name: Pick Cairo slot and check durable claim
         id: gate
         env:
@@ -56,6 +58,12 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GATE_FILE: ${{ runner.temp }}/gate.json
         run: python scripts/workflow_gate.py
+
+      - name: Set up Node only for a requested build
+        if: steps.gate.outputs.build == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
       - name: Install tools
         if: steps.gate.outputs.build == 'true'
