@@ -1,37 +1,37 @@
 {
-  "autopublish": true,
+  "autopublish": false,
   "cairo_date": "2026-12-23",
-  "created_at": "2026-12-23T23:40:27.147533+02:00",
+  "created_at": "2026-12-23T23:56:27.359659+02:00",
   "data_ticks_cairo": {
-    "BNBUSDT": "2026-12-23T23:40:09+02:00",
-    "BTCUSDT": "2026-12-23T23:40:06+02:00",
-    "ETHUSDT": "2026-12-23T23:40:08+02:00"
+    "BNBUSDT": "2026-12-23T23:56:10+02:00",
+    "BTCUSDT": "2026-12-23T23:56:08+02:00",
+    "ETHUSDT": "2026-12-23T23:56:09+02:00"
   },
   "event": "workflow_dispatch",
   "files": {
     "latest/image1_chart_poll.png": {
-      "bytes": 148609,
-      "sha256": "4dc907d18b9fb0076e9a7e52fdf963fc1925c54383c7f900013468bae62b2155"
+      "bytes": 148133,
+      "sha256": "f1a2b9068b17e703623429ea0ef49ab5246ffc96b1cb16f3acc2b22ea4bef028"
     },
     "latest/image2_experiment.png": {
-      "bytes": 81374,
-      "sha256": "0c548b55cd8a92bc1309b3f41731f52237d428abe8a0391a8a355d39d0326209"
+      "bytes": 81509,
+      "sha256": "261e9883b93f9bb41fa9ed57f02d5d81fab01303b7df7ccf0ebc1017175d69c5"
     },
     "latest/video.mp4": {
-      "bytes": 465750,
-      "sha256": "d1dfdd9e367c3e939485c9012be15d9bb49a17a686e4c385210337b82675b62c"
+      "bytes": 463759,
+      "sha256": "4e547eb2db8450f5aa6a047df413b12e3fbf99932e8afd9f83e095abbff2fd13"
     },
     "post.md": {
-      "bytes": 526,
-      "sha256": "15bebf38c47fe289375f5c780d738a47cdf7ef0db92a3f4f2d0e9f0878daf5b9"
+      "bytes": 533,
+      "sha256": "037012c1f2e07f9dc49c7ac555ec992492712c53faa461f1650c1d36e0386155"
     }
   },
   "fresh_data_within_30_minutes": true,
-  "publish_requested": true,
-  "run_id": "51444371663",
-  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/51444371663",
-  "slot": "evening",
-  "source_sha": "9f2c7a9e5d144af245a91b91dda18ed3074212dc",
+  "publish_requested": false,
+  "run_id": "51447300144",
+  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/51447300144",
+  "slot": "morning",
+  "source_sha": "a61e6671757b4d4a43168fd7cee5af72b4670fef",
   "status": "pack_built",
   "video_status": "success"
 }
