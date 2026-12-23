@@ -1,37 +1,37 @@
 {
   "autopublish": false,
   "cairo_date": "2026-12-23",
-  "created_at": "2026-12-23T10:48:45.716251+02:00",
+  "created_at": "2026-12-23T11:05:36.548994+02:00",
   "data_ticks_cairo": {
-    "BNBUSDT": "2026-12-23T10:48:24+02:00",
-    "BTCUSDT": "2026-12-23T10:48:21+02:00",
-    "ETHUSDT": "2026-12-23T10:48:23+02:00"
+    "BNBUSDT": "2026-12-23T11:05:19+02:00",
+    "BTCUSDT": "2026-12-23T11:05:17+02:00",
+    "ETHUSDT": "2026-12-23T11:05:18+02:00"
   },
   "event": "workflow_dispatch",
   "files": {
     "latest/image1_chart_poll.png": {
-      "bytes": 145384,
-      "sha256": "bc1246a91d32e07b18948f695224581beba66725e6ff53966b2c230ed0cb0023"
+      "bytes": 142446,
+      "sha256": "862ef195f91e710c9a0d96304c52c6a371e939ff2dc8f028fd78e43fd2f4a8d5"
     },
     "latest/image2_experiment.png": {
-      "bytes": 81899,
-      "sha256": "c5e254dc5dbc8461989bba7b63123e5ae37af0342f11a3b0bf1f55afe2bca45b"
+      "bytes": 81526,
+      "sha256": "e327f167395c4a93020c68c6e4c7355ba532867cd10166f56185d294f0c10be8"
     },
     "latest/video.mp4": {
-      "bytes": 444294,
-      "sha256": "c79e0e6983ac595898166a9086b4fef6fc54598881fcf84232698a64a2555ab9"
+      "bytes": 435860,
+      "sha256": "ed70f362fdbdbc2b3787d1687c33d88c3b503e504c6393e96a6601820075fb0c"
     },
     "post.md": {
       "bytes": 533,
-      "sha256": "40cc4cdb9ec3d3be1606d4d1f51f9a090fb33a1bb267d0ada188945da10e6072"
+      "sha256": "01fa79292b71479a84a7bbd0af57cfcab3c25724b199052edc04b0361777c4df"
     }
   },
   "fresh_data_within_30_minutes": true,
   "publish_requested": false,
-  "run_id": "51286495292",
-  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/51286495292",
+  "run_id": "51293452138",
+  "run_url": "https://github.com/yous-afk/collector-net/actions/runs/51293452138",
   "slot": "morning",
-  "source_sha": "e06cf7a3dd82adc0a97f596b8a953bfacfd980f7",
+  "source_sha": "9d08746ae44277f7cd883f4dc98f971fb4cd6100",
   "status": "pack_built",
   "video_status": "success"
 }
