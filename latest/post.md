@@ -1,8 +1,8 @@
-Morning market snapshot | Dec 23
+Morning market snapshot | Dec 24
 
-$BTC 46,955.74 | 24h -2.39% | 7d +6.6%
-$ETH 1,517.53 | 24h -2.28% | 7d +11.6%
-$BNB 453.40 | 24h -2.05% | 7d +5.3%
+$BTC 48,112.81 | 24h +1.64% | 7d +7.3%
+$ETH 1,564.11 | 24h +2.65% | 7d +8.8%
+$BNB 463.30 | 24h +2.59% | 7d +6.4%
 
 $BTC levels: resistance 49,588, support 45,000
 
